@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroSense DHT11 Control – Liquid Glass IoT Dashboard</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono für präzise Sensorwerte -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            aero: {
+              deep: '#040d14',
+              ocean: '#071b26',
+              cyan: '#00e5ff',
+              mint: '#00ffa3',
+              amber: '#ffb300',
+              coral: '#ff3d71',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DARK FRUTIGER AERO & LIQUID GLASS DESIGN SYSTEM
+       ========================================================================== */
+    :root {
+      --glass-bg: rgba(10, 26, 38, 0.48);
+      --glass-bg-hover: rgba(14, 34, 49, 0.56);
+      --glass-border-top: rgba(255, 255, 255, 0.28);
+      --glass-border-side: rgba(255, 255, 255, 0.10);
+      --glass-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #030a10;
+      color: #f0f9ff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Atmosphärischer Dark Frutiger Aero Hintergrund */
+    .aero-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: 
+        radial-gradient(circle at 15% 15%, rgba(0, 180, 216, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.24) 0%, transparent 48%),
+        radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.22) 0%, transparent 55%),
+        radial-gradient(circle at 80% 75%, rgba(139, 92, 246, 0.20) 0%, transparent 45%),
+        linear-gradient(160deg, #02080d 0%, #061824 45%, #04131c 100%);
+      overflow: hidden;
+    }
+
+    /* Schwebende Lichtkugeln (Bokeh Orbs) für tiefen Glaseffekt */
+    .aero-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.7;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      top: -60px;
+      left: 8%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7 60%, transparent);
+      animation-duration: 20s;
+    }
+
+    .orb-2 {
+      width: 420px;
+      height: 420px;
+      top: 25%;
+      right: -80px;
+      background: radial-gradient(circle at 30% 30%, #34d399, #059669 60%, transparent);
+      animation-duration: 24s;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      bottom: 5%;
+      left: 18%;
+      background: radial-gradient(circle at 30% 30%, #22d3ee, #0891b2 65%, transparent);
+      animation-duration: 19s;
+      animation-delay: -9s;
+    }
+
+    .orb-4 {
+      width: 240px;
+      height: 240px;
+      top: 48%;
+      left: 44%;
+      background: radial-gradient(circle at 30% 30%, #a78bfa, #4f46e5 65%, transparent);
+      opacity: 0.45;
+      animation-duration: 22s;
+      animation-delay: -3s;
+    }
+
+    /* Glänzende Frutiger Aero Lichtwellen (SVG Overlay) */
+    .aero-waves {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, -28px) scale(1.07); }
+      100% { transform: translate(-25px, 22px) scale(0.96); }
+    }
+
+    /* ==========================================================================
+       LIQUID GLASS KARTEN & SPECULAR HIGHLIGHTS
+       ========================================================================== */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border-radius: 28px;
+      border-top: 1px solid var(--glass-border-top);
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      border-right: 1px solid var(--glass-border-side);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: var(--glass-shadow);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.4s ease,
+                  border-color 0.4s ease,
+                  background-color 0.4s ease;
+    }
+
+    /* Glossy Aero Sheen (weicher Lichtbogen oben auf der Karte) */
+    .liquid-glass::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46%;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.03) 55%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      border-radius: 28px 28px 60% 60% / 28px 28px 24px 24px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .liquid-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Alarm-Zustände für Liquid Glass Widgets */
+    .liquid-glass.alarm-high {
+      border-top-color: rgba(255, 99, 132, 0.75);
+      border-left-color: rgba(255, 99, 132, 0.45);
+      background: rgba(48, 12, 24, 0.58);
+      animation: pulseAlarmHigh 2.2s infinite ease-in-out;
+    }
+
+    .liquid-glass.alarm-low {
+      border-top-color: rgba(56, 189, 248, 0.8);
+      border-left-color: rgba(56, 189, 248, 0.45);
+      background: rgba(8, 32, 54, 0.6);
+      animation: pulseAlarmLow 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseAlarmHigh {
+      0%, 100% {
+        box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7),
+                    0 0 26px rgba(255, 61, 113, 0.25),
+                    inset 0 1px 1px rgba(255, 160, 180, 0.35);
+      }
+      50% {
+        box-shadow: 0 24px 52px -10px rgba(0, 0, 0, 0.75),
+                    0 0 42px rgba(255, 61, 113, 0.52),
+                    inset 0 1px 2px rgba(255, 190, 205, 0.55);
+      }
+    }
+
+    @keyframes pulseAlarmLow {
+      0%, 100% {
+        box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7),
+                    0 0 26px rgba(0, 229, 255, 0.25),
+                    inset 0 1px 1px rgba(165, 243, 252, 0.35);
+      }
+      50% {
+        box-shadow: 0 24px 52px -10px rgba(0, 0, 0, 0.75),
+                    0 0 42px rgba(0, 229, 255, 0.52),
+                    inset 0 1px 2px rgba(207, 250, 254, 0.55);
+      }
+    }
+
+    /* ==========================================================================
+       GLOSSY FRUTIGER AERO BUTTONS & BADGES
+       ========================================================================== */
+    .aero-pill-btn {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.85) 0%, rgba(2, 132, 199, 0.92) 50%, rgba(3, 105, 161, 0.98) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.65);
+      border-bottom: 1px solid rgba(0, 30, 60, 0.6);
+      border-left: 1px solid rgba(255, 255, 255, 0.3);
+      border-right: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 20px -4px rgba(2, 132, 199, 0.55),
+                  inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .aero-pill-btn::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      left: 6%;
+      right: 6%;
+      height: 45%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.05) 100%);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .aero-pill-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 12px 24px -4px rgba(0, 229, 255, 0.65),
+                  inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .aero-pill-btn:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .aero-icon-orb {
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.02) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.45);
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ==========================================================================
+       DUAL-RANGE SLIDER (LIQUID GLASS & AERO THUMBS)
+       ========================================================================== */
+    .dual-slider-wrapper {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* Hintergrund-Schiene mit Farbverlauf */
+    .slider-track-base {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(4, 15, 24, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    /* Farbige Warnzonen links/rechts (gedimmt) */
+    .slider-track-base.temp-spectrum {
+      background: linear-gradient(90deg, 
+        rgba(0, 212, 255, 0.24) 0%, 
+        rgba(56, 189, 248, 0.20) 30%, 
+        rgba(251, 191, 36, 0.22) 65%, 
+        rgba(255, 61, 113, 0.28) 100%);
+    }
+
+    .slider-track-base.hum-spectrum {
+      background: linear-gradient(90deg, 
+        rgba(37, 99, 235, 0.26) 0%, 
+        rgba(6, 182, 212, 0.22) 45%, 
+        rgba(16, 185, 129, 0.25) 75%, 
+        rgba(52, 211, 153, 0.30) 100%);
+    }
+
+    /* Aktiver Optimal-Bereich zwischen Min- und Max-Thumb */
+    .slider-range-active {
+      position: absolute;
+      height: 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.55);
+      transition: box-shadow 0.2s ease;
+    }
+
+    .slider-range-active.temp-active {
+      background: linear-gradient(90deg, #00e5ff 0%, #38bdf8 35%, #fbbf24 72%, #ff5277 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+
+    .slider-range-active.hum-active {
+      background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 45%, #10b981 80%, #34d399 100%);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+    }
+
+    /* Aktueller Messwert-Marker auf der Schiene */
+    .slider-live-marker {
+      position: absolute;
+      top: 50%;
+      width: 4px;
+      height: 20px;
+      background: #ffffff;
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 10px #ffffff, 0 0 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      z-index: 2;
+      transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Überlagerte native Range Inputs */
+    .dual-range-input {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      background: transparent;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .dual-range-input:focus {
+      outline: none;
+    }
+
+    /* WebKit Thumb (Chrome, Safari, Edge, iOS) */
+    .dual-range-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: grab;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0f2fe 38%, #7dd3fc 85%, #0284c7 100%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55),
+                  0 0 14px rgba(56, 189, 248, 0.55),
+                  inset 0 -3px 5px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dual-range-input.thumb-max::-webkit-slider-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fef3c7 38%, #fbbf24 85%, #d97706 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55),
+                  0 0 14px rgba(251, 191, 36, 0.55),
+                  inset 0 -3px 5px rgba(180, 83, 9, 0.45);
+    }
+
+    .dual-range-input.hum-thumb-min::-webkit-slider-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #dbeafe 38%, #60a5fa 85%, #2563eb 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55),
+                  0 0 14px rgba(59, 130, 246, 0.55),
+                  inset 0 -3px 5px rgba(29, 78, 216, 0.45);
+    }
+
+    .dual-range-input.hum-thumb-max::-webkit-slider-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #d1fae5 38%, #34d399 85%, #059669 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55),
+                  0 0 14px rgba(16, 185, 129, 0.55),
+                  inset 0 -3px 5px rgba(4, 120, 87, 0.45);
+    }
+
+    .dual-range-input::-webkit-slider-thumb:hover,
+    .dual-range-input:active::-webkit-slider-thumb {
+      transform: scale(1.14);
+      cursor: grabbing;
+    }
+
+    /* Firefox Thumb */
+    .dual-range-input::-moz-range-thumb {
+      pointer-events: auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: grab;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0f2fe 40%, #38bdf8 90%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    .dual-range-input.thumb-max::-moz-range-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fef3c7 40%, #f59e0b 90%);
+    }
+
+    .dual-range-input.hum-thumb-min::-moz-range-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #dbeafe 40%, #3b82f6 90%);
+    }
+
+    .dual-range-input.hum-thumb-max::-moz-range-thumb {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #d1fae5 40%, #10b981 90%);
+    }
+
+    .dual-range-input::-moz-range-thumb:hover,
+    .dual-range-input:active::-moz-range-thumb {
+      transform: scale(1.14);
+      cursor: grabbing;
+    }
+
+    /* Single Range Slider für Simulator */
+    .sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(4, 15, 24, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      outline: none;
+    }
+
+    .sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #38bdf8 80%);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 10px rgba(0, 229, 255, 0.6);
+      cursor: pointer;
+    }
+
+    .sim-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #38bdf8 80%);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 10px rgba(0, 229, 255, 0.6);
+      cursor: pointer;
+    }
+
+    /* Feinjustierungs-Buttons (+/-) */
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: #e0f2fe;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(1.05);
+    }
+
+    .step-btn:active {
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
+
+  <!-- Atmosphärischer Hintergrund (Dark Frutiger Aero) -->
+  <div class="aero-backdrop" aria-hidden="true">
+    <div class="aero-orb orb-1"></div>
+    <div class="aero-orb orb-2"></div>
+    <div class="aero-orb orb-3"></div>
+    <div class="aero-orb orb-4"></div>
+  </div>
+
+  <!-- Subtile Lichtwellen im Hintergrund -->
+  <svg class="aero-waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.16" />
+        <stop offset="50%" stop-color="#10b981" stop-opacity="0.08" />
+        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" />
+      </linearGradient>
+      <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#34d399" stop-opacity="0.14" />
+        <stop offset="60%" stop-color="#0284c7" stop-opacity="0.06" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <path d="M-100,260 C320,110 680,440 1540,180 L1540,0 L-100,0 Z" fill="url(#waveGrad1)" />
+    <path d="M-100,720 C420,540 960,840 1540,580 L1540,900 L-100,900 Z" fill="url(#waveGrad2)" />
+  </svg>
+
+  <!-- Hauptcontainer -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
+
+    <!-- ========================================================================
+         1. HEADER
+         ======================================================================== -->
+    <header class="liquid-glass px-5 py-4 sm:px-7 sm:py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <!-- Marken-Logo & Titel -->
+      <div class="flex items-center gap-3.5">
+        <div class="aero-icon-orb w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-cyan-300">
+          <!-- Sensor / Aero Chip Icon -->
+          <svg class="w-6 h-6 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            <circle cx="12" cy="12" r="5" fill="rgba(0, 229, 255, 0.2)" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-emerald-200 bg-clip-text text-transparent">
+              AeroSense DHT11 Control
+            </h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-400/15 border border-cyan-300/30 text-cyan-200">
+              v1.0 UI
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-sky-200/75 mt-0.5">
+            Mikrocontroller Klima-Monitor &amp; Grenzwert-Steuerung
+          </p>
+        </div>
+      </div>
+
+      <!-- Status & Simulator Toggle -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- MQTT Platzhalter-Badge -->
+        <div id="mqttStatusBadge" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-950/50 border border-white/15 text-xs sm:text-sm text-sky-100/90 shadow-inner">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+          </span>
+          <span class="font-medium">MQTT Bereit</span>
+          <span class="text-sky-300/60 hidden sm:inline">|</span>
+          <span class="text-cyan-300/90 font-normal hidden sm:inline">Demo-Modus</span>
+        </div>
+
+        <!-- Button zum Öffnen/Scrollen zum Simulator -->
+        <button id="toggleSimBtn" type="button" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/20 text-xs sm:text-sm font-medium text-white flex items-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-linecap="round"/>
+          </svg>
+          <span>Test-Simulator</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================================
+         2. HAUPT-WIDGETS (TEMPERATUR & LUFTFEUCHTIGKEIT)
+         ======================================================================== -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+
+      <!-- ======================================================================
+           WIDGET A: TEMPERATUR (°C)
+           ====================================================================== -->
+      <section id="tempCard" class="liquid-glass p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <!-- Obere Zeile: Titel, Icon & Status-Badge -->
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="aero-icon-orb w-12 h-12 rounded-2xl flex items-center justify-center text-amber-300 shrink-0">
+              <!-- Thermometer SVG -->
+              <svg class="w-6 h-6 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" fill="rgba(251, 191, 36, 0.18)"/>
+                <circle cx="11.5" cy="17.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-semibold text-white">Temperatur</h2>
+              <p class="text-xs text-sky-200/70">DHT11 Sensor · Kanal 01</p>
+            </div>
+          </div>
+
+          <!-- Dynamisches Status-Badge -->
+          <span id="tempStatusBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide border transition-all duration-300 bg-emerald-500/20 border-emerald-400/40 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
+            Optimal
+          </span>
+        </div>
+
+        <!-- Großer Messwert -->
+        <div class="my-1 flex items-baseline justify-between flex-wrap gap-2">
+          <div class="flex items-baseline gap-2">
+            <span id="tempDisplay" class="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
+              22.4
+            </span>
+            <span class="text-2xl sm:text-3xl font-light text-cyan-200/80">°C</span>
+          </div>
+
+          <!-- Alarm-Hinweis Text (erscheint bei Grenzwertverletzung) -->
+          <div id="tempAlarmHint" class="hidden items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-100">
+            <svg class="w-4 h-4 shrink-0 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="tempAlarmText">Grenzwert überschritten!</span>
+          </div>
+        </div>
+
+        <!-- Dual-Range-Slider Bereich -->
+        <div class="bg-slate-950/35 rounded-2xl p-4 sm:p-5 border border-white/10 flex flex-col gap-3">
+          <div class="flex items-center justify-between text-xs text-sky-200/80">
+            <span class="font-medium uppercase tracking-wider text-[11px] text-sky-300/80">Alarm-Grenzwerte festlegen</span>
+            <span class="font-mono text-[11px] text-sky-300/60">-10 °C bis 50 °C</span>
+          </div>
+
+          <!-- Dual Slider Komponente -->
+          <div class="dual-slider-wrapper" id="tempSliderWrapper">
+            <div class="slider-track-base temp-spectrum"></div>
+            <div id="tempActiveTrack" class="slider-range-active temp-active"></div>
+            <div id="tempLiveMarker" class="slider-live-marker" title="Aktuelle Temperatur"></div>
+            
+            <input id="tempMinInput" type="range" min="-10" max="50" step="0.5" value="18" aria-label="Temperatur Untergrenze" class="dual-range-input thumb-min" />
+            <input id="tempMaxInput" type="range" min="-10" max="50" step="0.5" value="26" aria-label="Temperatur Obergrenze" class="dual-range-input thumb-max" />
+          </div>
+
+          <!-- Min / Max Anzeige & Feinjustierung -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <!-- Untergrenze Box -->
+            <div class="flex items-center justify-between bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
+              <div>
+                <span class="block text-[11px] text-cyan-300/80 font-medium">Untergrenze (Min)</span>
+                <span id="tempMinVal" class="font-mono text-sm sm:text-base font-bold text-cyan-200">18.0 °C</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="step-btn" data-target="tempMin" data-delta="-0.5" aria-label="Min Temperatur verringern">−</button>
+                <button type="button" class="step-btn" data-target="tempMin" data-delta="0.5" aria-label="Min Temperatur erhöhen">+</button>
+              </div>
+            </div>
+
+            <!-- Obergrenze Box -->
+            <div class="flex items-center justify-between bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
+              <div>
+                <span class="block text-[11px] text-amber-300/85 font-medium">Obergrenze (Max)</span>
+                <span id="tempMaxVal" class="font-mono text-sm sm:text-base font-bold text-amber-200">26.0 °C</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="step-btn" data-target="tempMax" data-delta="-0.5" aria-label="Max Temperatur verringern">−</button>
+                <button type="button" class="step-btn" data-target="tempMax" data-delta="0.5" aria-label="Max Temperatur erhöhen">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           WIDGET B: LUFTFEUCHTIGKEIT (%)
+           ====================================================================== -->
+      <section id="humCard" class="liquid-glass p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <!-- Obere Zeile: Titel, Icon & Status-Badge -->
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="aero-icon-orb w-12 h-12 rounded-2xl flex items-center justify-center text-cyan-300 shrink-0">
+              <!-- Wassertropfen SVG im Liquid Glass Look -->
+              <svg class="w-6 h-6 drop-shadow-[0_0_8px_rgba(34,211,238,0.75)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="rgba(34, 211, 238, 0.22)" />
+                <path d="M9.5 14.5a3 3 0 0 0 3 3" stroke="rgba(255,255,255,0.8)" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-semibold text-white">Luftfeuchtigkeit</h2>
+              <p class="text-xs text-sky-200/70">DHT11 Sensor · Rel. Feuchte</p>
+            </div>
+          </div>
+
+          <!-- Dynamisches Status-Badge -->
+          <span id="humStatusBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide border transition-all duration-300 bg-emerald-500/20 border-emerald-400/40 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
+            Optimal
+          </span>
+        </div>
+
+        <!-- Großer Messwert -->
+        <div class="my-1 flex items-baseline justify-between flex-wrap gap-2">
+          <div class="flex items-baseline gap-2">
+            <span id="humDisplay" class="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
+              54
+            </span>
+            <span class="text-2xl sm:text-3xl font-light text-emerald-200/80">%</span>
+          </div>
+
+          <!-- Alarm-Hinweis Text -->
+          <div id="humAlarmHint" class="hidden items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-100">
+            <svg class="w-4 h-4 shrink-0 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="humAlarmText">Grenzwert überschritten!</span>
+          </div>
+        </div>
+
+        <!-- Dual-Range-Slider Bereich -->
+        <div class="bg-slate-950/35 rounded-2xl p-4 sm:p-5 border border-white/10 flex flex-col gap-3">
+          <div class="flex items-center justify-between text-xs text-sky-200/80">
+            <span class="font-medium uppercase tracking-wider text-[11px] text-sky-300/80">Alarm-Grenzwerte festlegen</span>
+            <span class="font-mono text-[11px] text-sky-300/60">0 % bis 100 %</span>
+          </div>
+
+          <!-- Dual Slider Komponente -->
+          <div class="dual-slider-wrapper" id="humSliderWrapper">
+            <div class="slider-track-base hum-spectrum"></div>
+            <div id="humActiveTrack" class="slider-range-active hum-active"></div>
+            <div id="humLiveMarker" class="slider-live-marker" title="Aktuelle Luftfeuchtigkeit"></div>
+            
+            <input id="humMinInput" type="range" min="0" max="100" step="1" value="40" aria-label="Luftfeuchtigkeit Untergrenze" class="dual-range-input hum-thumb-min" />
+            <input id="humMaxInput" type="range" min="0" max="100" step="1" value="65" aria-label="Luftfeuchtigkeit Obergrenze" class="dual-range-input hum-thumb-max" />
+          </div>
+
+          <!-- Min / Max Anzeige & Feinjustierung -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <!-- Untergrenze Box -->
+            <div class="flex items-center justify-between bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
+              <div>
+                <span class="block text-[11px] text-blue-300/85 font-medium">Untergrenze (Min)</span>
+                <span id="humMinVal" class="font-mono text-sm sm:text-base font-bold text-blue-200">40 %</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="step-btn" data-target="humMin" data-delta="-1" aria-label="Min Luftfeuchtigkeit verringern">−</button>
+                <button type="button" class="step-btn" data-target="humMin" data-delta="1" aria-label="Min Luftfeuchtigkeit erhöhen">+</button>
+              </div>
+            </div>
+
+            <!-- Obergrenze Box -->
+            <div class="flex items-center justify-between bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
+              <div>
+                <span class="block text-[11px] text-emerald-300/85 font-medium">Obergrenze (Max)</span>
+                <span id="humMaxVal" class="font-mono text-sm sm:text-base font-bold text-emerald-200">65 %</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="step-btn" data-target="humMax" data-delta="-1" aria-label="Max Luftfeuchtigkeit verringern">−</button>
+                <button type="button" class="step-btn" data-target="humMax" data-delta="1" aria-label="Max Luftfeuchtigkeit erhöhen">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================================
+         3. AKTIONSLEISTE (GRENZWERTE SPEICHERN / MQTT HOOK VORBEREITET)
+         ======================================================================== -->
+    <div class="liquid-glass px-5 py-4 sm:px-7 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3 text-xs sm:text-sm text-sky-200/80 text-center sm:text-left">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-300/25 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </span>
+        <span>
+          Grenzwerte werden für den späteren <strong class="text-white font-medium">MQTT-Topic-Publish</strong> vorbereitet.
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
+        <button id="resetThresholdsBtn" type="button" class="px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 border border-white/15 text-xs sm:text-sm font-medium text-sky-200 transition cursor-pointer">
+          Standardwerte
+        </button>
+        <button id="saveThresholdsBtn" type="button" class="aero-pill-btn px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white tracking-wide flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>Grenzwerte speichern</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         4. SENSOR-SIMULATION (VORSCHAU PANEL)
+         ======================================================================== -->
+    <section id="simulatorPanel" class="liquid-glass p-5 sm:p-7 transition-all duration-300">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+            <h3 class="text-base sm:text-lg font-semibold text-white">Sensor-Simulation (Vorschau)</h3>
+          </div>
+          <p class="text-xs text-sky-200/70 mt-0.5">
+            Simuliere eingehende DHT11-Messwerte, um Alarme und das UI live zu testen (wird später durch MQTT ersetzt).
+          </p>
+        </div>
+
+        <!-- Auto-Schwankung Toggle -->
+        <label class="inline-flex items-center gap-3 cursor-pointer select-none bg-slate-950/40 px-4 py-2 rounded-full border border-white/10 self-start sm:self-auto">
+          <span class="text-xs font-medium text-sky-100">Auto-Drift simulieren</span>
+          <input id="autoDriftToggle" type="checkbox" class="sr-only peer" />
+          <div class="relative w-10 h-5 bg-slate-700/80 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-cyan-400 peer-checked:to-emerald-400"></div>
+        </label>
+      </div>
+
+      <!-- Manuelle Test-Regler für Sensorwerte -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5">
+        <!-- Simulierter Temperaturwert -->
+        <div class="flex flex-col gap-2 bg-white/[0.03] p-4 rounded-2xl border border-white/10">
+          <div class="flex justify-between items-center text-xs sm:text-sm">
+            <span class="text-sky-200 font-medium">Simulierte Temperatur</span>
+            <span id="simTempLabel" class="font-mono font-bold text-cyan-300">22.4 °C</span>
+          </div>
+          <input id="simTempSlider" type="range" min="-10" max="50" step="0.2" value="22.4" class="sim-slider" />
+          <div class="flex justify-between text-[11px] text-sky-300/50 font-mono">
+            <span>-10 °C (Frost)</span>
+            <span>22 °C</span>
+            <span>50 °C (Hitze)</span>
+          </div>
+        </div>
+
+        <!-- Simulierter Luftfeuchtigkeitswert -->
+        <div class="flex flex-col gap-2 bg-white/[0.03] p-4 rounded-2xl border border-white/10">
+          <div class="flex justify-between items-center text-xs sm:text-sm">
+            <span class="text-sky-200 font-medium">Simulierte Luftfeuchtigkeit</span>
+            <span id="simHumLabel" class="font-mono font-bold text-emerald-300">54 %</span>
+          </div>
+          <input id="simHumSlider" type="range" min="0" max="100" step="1" value="54" class="sim-slider" />
+          <div class="flex justify-between text-[11px] text-sky-300/50 font-mono">
+            <span>0 % (Trocken)</span>
+            <span>50 %</span>
+            <span>100 % (Nass)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==========================================================================
+       TOAST BENACHRICHTIGUNG (ERSATZ FÜR ALERT)
+       ========================================================================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT LOGIK (SAUBER GEKAPSELT & MQTT-READY)
+       ========================================================================== -->
+  <script>
+    /**
+     * AeroSense DHT11 Dashboard Controller
+     * Kapselt UI-Zustand, Dual-Range-Slider, Alarm-Auswertung und Simulations-Logik.
+     * Spätere MQTT-Integration kann direkt über `AeroSenseApp.onSensorData(...)`
+     * und `AeroSenseApp.publishThresholds(...)` angebunden werden.
+     */
+    const AeroSenseApp = (() => {
+      // Zentraler Anwendungszustand
+      const state = {
+        temp: {
+          current: 22.4,
+          minLimit: 18.0,
+          maxLimit: 26.0,
+          scaleMin: -10,
+          scaleMax: 50,
+          minGap: 1.0, // Mindestabstand zwischen Min- und Max-Regler
+          step: 0.5
+        },
+        hum: {
+          current: 54,
+          minLimit: 40,
+          maxLimit: 65,
+          scaleMin: 0,
+          scaleMax: 100,
+          minGap: 3, // Mindestabstand in %
+          step: 1
+        },
+        autoDrift: false,
+        driftInterval: null
+      };
+
+      // DOM-Referenzen
+      const dom = {
+        // Temperatur Widget
+        tempCard: document.getElementById('tempCard'),
+        tempDisplay: document.getElementById('tempDisplay'),
+        tempStatusBadge: document.getElementById('tempStatusBadge'),
+        tempAlarmHint: document.getElementById('tempAlarmHint'),
+        tempAlarmText: document.getElementById('tempAlarmText'),
+        tempMinInput: document.getElementById('tempMinInput'),
+        tempMaxInput: document.getElementById('tempMaxInput'),
+        tempActiveTrack: document.getElementById('tempActiveTrack'),
+        tempLiveMarker: document.getElementById('tempLiveMarker'),
+        tempMinVal: document.getElementById('tempMinVal'),
+        tempMaxVal: document.getElementById('tempMaxVal'),
+
+        // Luftfeuchtigkeits Widget
+        humCard: document.getElementById('humCard'),
+        humDisplay: document.getElementById('humDisplay'),
+        humStatusBadge: document.getElementById('humStatusBadge'),
+        humAlarmHint: document.getElementById('humAlarmHint'),
+        humAlarmText: document.getElementById('humAlarmText'),
+        humMinInput: document.getElementById('humMinInput'),
+        humMaxInput: document.getElementById('humMaxInput'),
+        humActiveTrack: document.getElementById('humActiveTrack'),
+        humLiveMarker: document.getElementById('humLiveMarker'),
+        humMinVal: document.getElementById('humMinVal'),
+        humMaxVal: document.getElementById('humMaxVal'),
+
+        // Aktionen & Simulator
+        saveThresholdsBtn: document.getElementById('saveThresholdsBtn'),
+        resetThresholdsBtn: document.getElementById('resetThresholdsBtn'),
+        toggleSimBtn: document.getElementById('toggleSimBtn'),
+        simulatorPanel: document.getElementById('simulatorPanel'),
+        autoDriftToggle: document.getElementById('autoDriftToggle'),
+        simTempSlider: document.getElementById('simTempSlider'),
+        simTempLabel: document.getElementById('simTempLabel'),
+        simHumSlider: document.getElementById('simHumSlider'),
+        simHumLabel: document.getElementById('simHumLabel'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      /**
+       * Berechnet die prozentuale Position eines Wertes auf der Skala
+       */
+      function toPercent(value, min, max) {
+        return ((value - min) / (max - min)) * 100;
+      }
+
+      /**
+       * Aktualisiert die visuelle Darstellung des Temperatur Dual-Sliders & Alarms
+       */
+      function updateTempUI() {
+        const { current, minLimit, maxLimit, scaleMin, scaleMax } = state.temp;
+
+        // Zahlenwerte setzen
+        dom.tempDisplay.textContent = current.toFixed(1);
+        dom.tempMinVal.textContent = `${minLimit.toFixed(1)} °C`;
+        dom.tempMaxVal.textContent = `${maxLimit.toFixed(1)} °C`;
+        dom.tempMinInput.value = minLimit;
+        dom.tempMaxInput.value = maxLimit;
+
+        // Aktiven Bereich auf der Slider-Schiene positionieren
+        const leftPct = toPercent(minLimit, scaleMin, scaleMax);
+        const rightPct = toPercent(maxLimit, scaleMin, scaleMax);
+        dom.tempActiveTrack.style.left = `${leftPct}%`;
+        dom.tempActiveTrack.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+
+        // Live-Marker auf der Schiene positionieren
+        const livePct = Math.min(100, Math.max(0, toPercent(current, scaleMin, scaleMax)));
+        dom.tempLiveMarker.style.left = `${livePct}%`;
+
+        // Alarm-Logik prüfen
+        dom.tempCard.classList.remove('alarm-high', 'alarm-low');
+        if (current > maxLimit) {
+          dom.tempCard.classList.add('alarm-high');
+          setBadgeState(dom.tempStatusBadge, 'Zu warm!', 'high');
+          dom.tempAlarmText.textContent = `Über Obergrenze (${maxLimit.toFixed(1)} °C)`;
+          dom.tempAlarmHint.classList.remove('hidden');
+          dom.tempAlarmHint.classList.add('flex');
+        } else if (current < minLimit) {
+          dom.tempCard.classList.add('alarm-low');
+          setBadgeState(dom.tempStatusBadge, 'Zu kalt!', 'low');
+          dom.tempAlarmText.textContent = `Unter Untergrenze (${minLimit.toFixed(1)} °C)`;
+          dom.tempAlarmHint.classList.remove('hidden');
+          dom.tempAlarmHint.classList.add('flex');
+        } else {
+          setBadgeState(dom.tempStatusBadge, 'Optimal', 'ok');
+          dom.tempAlarmHint.classList.add('hidden');
+          dom.tempAlarmHint.classList.remove('flex');
+        }
+      }
+
+      /**
+       * Aktualisiert die visuelle Darstellung des Luftfeuchtigkeits Dual-Sliders & Alarms
+       */
+      function updateHumUI() {
+        const { current, minLimit, maxLimit, scaleMin, scaleMax } = state.hum;
+
+        // Zahlenwerte setzen
+        dom.humDisplay.textContent = Math.round(current);
+        dom.humMinVal.textContent = `${Math.round(minLimit)} %`;
+        dom.humMaxVal.textContent = `${Math.round(maxLimit)} %`;
+        dom.humMinInput.value = minLimit;
+        dom.humMaxInput.value = maxLimit;
+
+        // Aktiven Bereich auf der Slider-Schiene positionieren
+        const leftPct = toPercent(minLimit, scaleMin, scaleMax);
+        const rightPct = toPercent(maxLimit, scaleMin, scaleMax);
+        dom.humActiveTrack.style.left = `${leftPct}%`;
+        dom.humActiveTrack.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+
+        // Live-Marker auf der Schiene positionieren
+        const livePct = Math.min(100, Math.max(0, toPercent(current, scaleMin, scaleMax)));
+        dom.humLiveMarker.style.left = `${livePct}%`;
+
+        // Alarm-Logik prüfen
+        dom.humCard.classList.remove('alarm-high', 'alarm-low');
+        if (current > maxLimit) {
+          dom.humCard.classList.add('alarm-high');
+          setBadgeState(dom.humStatusBadge, 'Zu feucht!', 'high');
+          dom.humAlarmText.textContent = `Über Obergrenze (${Math.round(maxLimit)} %)`;
+          dom.humAlarmHint.classList.remove('hidden');
+          dom.humAlarmHint.classList.add('flex');
+        } else if (current < minLimit) {
+          dom.humCard.classList.add('alarm-low');
+          setBadgeState(dom.humStatusBadge, 'Zu trocken!', 'low');
+          dom.humAlarmText.textContent = `Unter Untergrenze (${Math.round(minLimit)} %)`;
+          dom.humAlarmHint.classList.remove('hidden');
+          dom.humAlarmHint.classList.add('flex');
+        } else {
+          setBadgeState(dom.humStatusBadge, 'Optimal', 'ok');
+          dom.humAlarmHint.classList.add('hidden');
+          dom.humAlarmHint.classList.remove('flex');
+        }
+      }
+
+      /**
+       * Styling-Helfer für die Status-Badges
+       */
+      function setBadgeState(badgeEl, text, type) {
+        badgeEl.textContent = text;
+        badgeEl.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide border transition-all duration-300 ';
+        if (type === 'high') {
+          badgeEl.className += 'bg-rose-500/25 border-rose-400/50 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.45)]';
+        } else if (type === 'low') {
+          badgeEl.className += 'bg-sky-500/25 border-sky-400/50 text-sky-100 shadow-[0_0_18px_rgba(56,189,248,0.45)]';
+        } else {
+          badgeEl.className += 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)]';
+        }
+      }
+
+      /**
+       * Dual-Range-Slider Interaktionslogik inkl. dynamischem z-index Management,
+       * damit sich Min- und Max-Regler niemals gegenseitig blockieren.
+       */
+      function setupDualSlider(minInput, maxInput, domainKey, updateFn) {
+        const domain = state[domainKey];
+
+        const bringToFront = (activeEl, otherEl) => {
+          activeEl.style.zIndex = '5';
+          otherEl.style.zIndex = '4';
+        };
+
+        minInput.addEventListener('pointerdown', () => bringToFront(minInput, maxInput));
+        maxInput.addEventListener('pointerdown', () => bringToFront(maxInput, minInput));
+
+        minInput.addEventListener('input', () => {
+          let val = parseFloat(minInput.value);
+          if (val > domain.maxLimit - domain.minGap) {
+            val = domain.maxLimit - domain.minGap;
+          }
+          domain.minLimit = Number(val.toFixed(1));
+          updateFn();
+        });
+
+        maxInput.addEventListener('input', () => {
+          let val = parseFloat(maxInput.value);
+          if (val < domain.minLimit + domain.minGap) {
+            val = domain.minLimit + domain.minGap;
+          }
+          domain.maxLimit = Number(val.toFixed(1));
+          updateFn();
+        });
+      }
+
+      /**
+       * Feinjustierungs-Buttons (+/-) für präzise Einstellung auf Touchscreens
+       */
+      function setupStepButtons() {
+        document.querySelectorAll('.step-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.target;
+            const delta = parseFloat(btn.dataset.delta);
+
+            if (target === 'tempMin') {
+              const next = Math.max(state.temp.scaleMin, Math.min(state.temp.maxLimit - state.temp.minGap, state.temp.minLimit + delta));
+              state.temp.minLimit = Number(next.toFixed(1));
+              updateTempUI();
+            } else if (target === 'tempMax') {
+              const next = Math.min(state.temp.scaleMax, Math.max(state.temp.minLimit + state.temp.minGap, state.temp.maxLimit + delta));
+              state.temp.maxLimit = Number(next.toFixed(1));
+              updateTempUI();
+            } else if (target === 'humMin') {
+              const next = Math.max(state.hum.scaleMin, Math.min(state.hum.maxLimit - state.hum.minGap, state.hum.minLimit + delta));
+              state.hum.minLimit = Math.round(next);
+              updateHumUI();
+            } else if (target === 'humMax') {
+              const next = Math.min(state.hum.scaleMax, Math.max(state.hum.minLimit + state.hum.minGap, state.hum.maxLimit + delta));
+              state.hum.maxLimit = Math.round(next);
+              updateHumUI();
+            }
+          });
+        });
+      }
+
+      /**
+       * Öffentliche Schnittstelle für eingehende Sensorwerte (Simulator & später MQTT)
+       */
+      function onSensorData({ temperature, humidity }) {
+        if (typeof temperature === 'number' && !Number.isNaN(temperature)) {
+          state.temp.current = Number(temperature.toFixed(1));
+          dom.simTempSlider.value = state.temp.current;
+          dom.simTempLabel.textContent = `${state.temp.current.toFixed(1)} °C`;
+          updateTempUI();
+        }
+        if (typeof humidity === 'number' && !Number.isNaN(humidity)) {
+          state.hum.current = Math.round(humidity);
+          dom.simHumSlider.value = state.hum.current;
+          dom.simHumLabel.textContent = `${state.hum.current} %`;
+          updateHumUI();
+        }
+      }
+
+      /**
+       * Gekapselte Speicher-Funktion (Platzhalter für späteres MQTT Publish)
+       */
+      function publishThresholds() {
+        const payload = {
+          device: 'dht11-node-01',
+          thresholds: {
+            temperature: { min: state.temp.minLimit, max: state.temp.maxLimit },
+            humidity: { min: state.hum.minLimit, max: state.hum.maxLimit }
+          },
+          timestamp: new Date().toISOString()
+        };
+
+        // Hier kann später mqttClient.publish('aerosense/dht11/config', JSON.stringify(payload)) ergänzt werden
+        console.info('[AeroSense MQTT-Ready Payload]', payload);
+
+        showToast(
+          'Grenzwerte gespeichert',
+          `Temp: ${state.temp.minLimit.toFixed(1)}–${state.temp.maxLimit.toFixed(1)} °C · Feuchte: ${state.hum.minLimit}–${state.hum.maxLimit} %`
+        );
+      }
+
+      /**
+       * Zeigt eine Liquid-Glass Toast-Benachrichtigung an
+       */
+      function showToast(title, subtitle) {
+        const toast = document.createElement('div');
+        toast.className = 'liquid-glass px-4 py-3.5 rounded-2xl flex items-center gap-3 shadow-2xl border-t border-cyan-300/50 transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto max-w-sm';
+        toast.innerHTML = `
+          <div class="w-8 h-8 rounded-full bg-emerald-400/20 border border-emerald-300/40 flex items-center justify-center text-emerald-300 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div class="text-xs sm:text-sm">
+            <div class="font-semibold text-white">${title}</div>
+            <div class="text-sky-200/80 text-xs mt-0.5">${subtitle}</div>
+          </div>
+        `;
+        dom.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-4', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3400);
+      }
+
+      /**
+       * Simulator & Auto-Drift Einrichtung
+       */
+      function setupSimulator() {
+        dom.simTempSlider.addEventListener('input', (e) => {
+          if (state.autoDrift) {
+            dom.autoDriftToggle.checked = false;
+            toggleAutoDrift(false);
+          }
+          onSensorData({ temperature: parseFloat(e.target.value) });
+        });
+
+        dom.simHumSlider.addEventListener('input', (e) => {
+          if (state.autoDrift) {
+            dom.autoDriftToggle.checked = false;
+            toggleAutoDrift(false);
+          }
+          onSensorData({ humidity: parseInt(e.target.value, 10) });
+        });
+
+        dom.autoDriftToggle.addEventListener('change', (e) => {
+          toggleAutoDrift(e.target.checked);
+        });
+
+        dom.toggleSimBtn.addEventListener('click', () => {
+          dom.simulatorPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          dom.simulatorPanel.classList.add('ring-2', 'ring-cyan-400/50');
+          setTimeout(() => dom.simulatorPanel.classList.remove('ring-2', 'ring-cyan-400/50'), 1200);
+        });
+      }
+
+      function toggleAutoDrift(enabled) {
+        state.autoDrift = enabled;
+        if (state.driftInterval) {
+          clearInterval(state.driftInterval);
+          state.driftInterval = null;
+        }
+        if (enabled) {
+          let phase = 0;
+          state.driftInterval = setInterval(() => {
+            phase += 0.25;
+            // Sanfte Sinus-Welle, die gelegentlich die Grenzwerte testet
+            const simTemp = 22.0 + Math.sin(phase) * 6.5;
+            const simHum = 52 + Math.cos(phase * 0.8) * 18;
+            onSensorData({ temperature: simTemp, humidity: simHum });
+          }, 900);
+        }
+      }
+
+      /**
+       * Initialisierung beim Laden der Seite
+       */
+      function init() {
+        setupDualSlider(dom.tempMinInput, dom.tempMaxInput, 'temp', updateTempUI);
+        setupDualSlider(dom.humMinInput, dom.humMaxInput, 'hum', updateHumUI);
+        setupStepButtons();
+        setupSimulator();
+
+        dom.saveThresholdsBtn.addEventListener('click', publishThresholds);
+
+        dom.resetThresholdsBtn.addEventListener('click', () => {
+          state.temp.minLimit = 18.0;
+          state.temp.maxLimit = 26.0;
+          state.hum.minLimit = 40;
+          state.hum.maxLimit = 65;
+          updateTempUI();
+          updateHumUI();
+          showToast('Standardwerte wiederhergestellt', 'Temp: 18.0–26.0 °C · Feuchte: 40–65 %');
+        });
+
+        // Initiales Rendering
+        updateTempUI();
+        updateHumUI();
+      }
+
+      return {
+        init,
+        onSensorData,
+        publishThresholds
+      };
+    })();
+
+    window.addEventListener('DOMContentLoaded', AeroSenseApp.init);
+  </script>
+</body>
+</html>
