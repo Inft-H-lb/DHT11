@@ -33,7 +33,6 @@
           <span>MQTT Bereit</span>
           <span class="muted">| Demo</span>
         </div>
-        <button id="toggleSimBtn" type="button" class="aero-pill-btn btn-violet">Test-Simulator</button>
       </div>
     </header>
 
@@ -165,42 +164,11 @@
         <button id="saveThresholdsBtn" type="button" class="aero-pill-btn btn-cyan">Grenzwerte speichern</button>
       </div>
     </div>
-
-    <section id="simulatorPanel" class="liquid-glass sim-panel">
-      <div class="sim-head">
-        <div>
-          <h3>Sensor-Simulation (Vorschau)</h3>
-          <p>Simuliere DHT11-Werte für Alarmtests (später per MQTT ersetzen).</p>
-        </div>
-        <label class="drift-toggle">
-          <input id="autoDriftToggle" type="checkbox" />
-          <span>Auto-Drift</span>
-        </label>
-      </div>
-
-      <div class="sim-grid">
-        <div class="sim-cell">
-          <div class="sim-label">
-            <span>Simulierte Temperatur</span>
-            <strong id="simTempLabel" class="mono">22.4 °C</strong>
-          </div>
-          <input id="simTempSlider" type="range" min="-10" max="50" step="0.2" value="22.4" class="sim-slider" />
-        </div>
-        <div class="sim-cell">
-          <div class="sim-label">
-            <span>Simulierte Luftfeuchtigkeit</span>
-            <strong id="simHumLabel" class="mono">54 %</strong>
-          </div>
-          <input id="simHumSlider" type="range" min="0" max="100" step="1" value="54" class="sim-slider" />
-        </div>
-      </div>
-    </section>
   </div>
 
   <div id="toastContainer" class="toast-container"></div>
   <script src="https://unpkg.com/mqtt@3.0.0/dist/mqtt.min.js"></script>
   <script src="mqtt.js"></script>
   <script src="app.js"></script>
-  
 </body>
 </html>
