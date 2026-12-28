@@ -6,7 +6,6 @@ let publicLimits = { tMin: 18.0, tMax: 26.0, hMin: 40, hMax: 65 };
 const state = {
   temp: { current: 22.4, min: 18.0, max: 26.0, scaleMin: -10, scaleMax: 50, gap: 1.0 },
   hum: { current: 54, min: 40, max: 65, scaleMin: 0, scaleMax: 100, gap: 3 },
-  driftTimer: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -143,18 +142,14 @@ function bindStepButtons() {
   });
 }
 
-// Später für MQTT nutzbar:
+// Für MQTT nutzbar:
 window.AeroSenseApp = {
   onSensorData({ temperature, humidity }) {
     if (typeof temperature === "number") {
       state.temp.current = Number(temperature.toFixed(1));
-      $("simTempSlider").value = state.temp.current;
-      $("simTempLabel").textContent = `${state.temp.current.toFixed(1)} °C`;
     }
     if (typeof humidity === "number") {
       state.hum.current = Math.round(humidity);
-      $("simHumSlider").value = state.hum.current;
-      $("simHumLabel").textContent = `${state.hum.current} %`;
     }
     renderAll();
   },
@@ -196,29 +191,6 @@ function init() {
     // TODO MQTT: mqttClient.publish("aerosense/limits/public", JSON.stringify(publicLimits), { retain: true })
     renderAll();
     showToast("Grenzwerte veröffentlicht", `Temp: ${publicLimits.tMin.toFixed(1)}–${publicLimits.tMax.toFixed(1)} °C · Feuchte: ${publicLimits.hMin}–${publicLimits.hMax} %`);
-  });
-
-  $("toggleSimBtn").addEventListener("click", () => {
-    const panel = $("simulatorPanel");
-    panel.scrollIntoView({ behavior: "smooth", block: "center" });
-    panel.classList.add("sim-highlight");
-    setTimeout(() => panel.classList.remove("sim-highlight"), 1200);
-  });
-
-  $("simTempSlider").addEventListener("input", (e) => window.AeroSenseApp.onSensorData({ temperature: parseFloat(e.target.value) }));
-  $("simHumSlider").addEventListener("input", (e) => window.AeroSenseApp.onSensorData({ humidity: parseInt(e.target.value, 10) }));
-
-  $("autoDriftToggle").addEventListener("change", (e) => {
-    clearInterval(state.driftTimer);
-    if (!e.target.checked) return;
-    let phase = 0;
-    state.driftTimer = setInterval(() => {
-      phase += 0.25;
-      window.AeroSenseApp.onSensorData({
-        temperature: 22.0 + Math.sin(phase) * 6.5,
-        humidity: 52 + Math.cos(phase * 0.8) * 18,
-      });
-    }, 900);
   });
 
   renderAll();
