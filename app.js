@@ -225,3 +225,19 @@ function init() {
 }
 
 window.addEventListener("DOMContentLoaded", init);
+
+//=======================================================================================//
+//MQTT//
+
+var tempDisplay = document.getElementById("tempDisplay");
+var humDisplay = document.getElementById("humDsiplay");
+
+client.on('message', function(topic, message){
+    var text = message.toString();
+    if(topic === 'aktuelle Temperatur'){
+        tempDisplay.innerHTML = text;
+    }
+    if(topic === 'aktuelle Feuchtigkeit'){
+        humiDisplay.innerHTML = text;
+    }
+})
