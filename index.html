@@ -17,7 +17,7 @@
   <div class="app">
     <header class="liquid-glass head">
       <div class="brand">
-        <div class="aero-icon-orb">DHT</div>
+        <div id="dht_icon" class="aero-icon-orb">DHT</div>
         <div>
           <div class="title-row">
             <h1>AeroSense DHT11 Control</h1>
@@ -29,8 +29,8 @@
 
       <div class="head-actions">
         <div id="mqttStatusBadge" class="status-pill">
-          <span class="dot"></span>
-          <span>MQTT Bereit</span>
+          <span id="mqtt_status_punkt" class="dot"></span>
+          <span id="mqtt_status_text">MQTT nicht verbunden</span>
           <span class="muted">| Demo</span>
         </div>
       </div>
@@ -54,6 +54,10 @@
           <div id="tempAlarmHint" class="alarm-hint hidden">
             <span id="tempAlarmText">Grenzwert überschritten!</span>
           </div>
+          <div id="tempAlarmHint" class="alarm-hint hidden">
+            <span id="tempAlarmText">Grenzwert überschritten!</span>
+          </div>
+          <span id="tempMobileRange" class="mobile-range mono">18.0 bis 26.0 °C</span>
         </div>
 
         <div class="limit-box">
@@ -112,6 +116,10 @@
           <div id="humAlarmHint" class="alarm-hint hidden">
             <span id="humAlarmText">Grenzwert überschritten!</span>
           </div>
+          <div id="humAlarmHint" class="alarm-hint hidden">
+            <span id="humAlarmText">Grenzwert überschritten!</span>
+          </div>
+          <span id="humMobileRange" class="mobile-range mono">40 bis 65 %</span>
         </div>
 
         <div class="limit-box">
