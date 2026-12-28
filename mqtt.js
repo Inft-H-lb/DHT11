@@ -7,13 +7,13 @@ var options = {
 
 var client = mqtt.connect(broker, options);
 
-client.on('connect', function(){
-    alert("verbunden");
-});
-
 client.on('error', function(){
     alert("scheisse");
 });
 
-client.subscribe('aktuelle Temperatur', {qos: 2});
-client.subscribe('aktuelle Feuchtigkeit', {qos: 2});
+client.subscribe('mirko_kontroller/aktuelle_temperatur', {qos: 2});
+client.subscribe('mirko_kontroller/aktuelle_feuchtigkeit', {qos: 2});
+client.subscribe('mirko_kontroller/schwellwerte/temp/min', {qos: 2});
+client.subscribe('mirko_kontroller/schwellwerte/temp/max', {qos: 2});
+client.subscribe('mirko_kontroller/schwellwerte/humi/min', {qos: 2});
+client.subscribe('mirko_kontroller/schwellwerte/humi/max', {qos: 2});
