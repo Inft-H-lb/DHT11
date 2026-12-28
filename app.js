@@ -229,15 +229,23 @@ window.addEventListener("DOMContentLoaded", init);
 //=======================================================================================//
 //MQTT//
 
-var tempDisplay = document.getElementById("tempDisplay");
-var humDisplay = document.getElementById("humDsiplay");
-
 client.on('message', function(topic, message){
-    var text = message.toString();
-    if(topic === 'aktuelle Temperatur'){
-        tempDisplay.innerHTML = text;
-    }
-    if(topic === 'aktuelle Feuchtigkeit'){
-        humiDisplay.innerHTML = text;
-    }
-})
+  var rohText = message.toString();
+  if (rohText === "") return;
+
+  if (topic === "aktuelle Temperatur") {
+    var zahl = Number(rohText.trim());
+    if (rohText.trim() === "" || !Number.isFinite(zahl)) return;
+    state.temp.current = zahl;
+    renderAll();
+    return;
+  }
+
+  if (topic === "aktuelle Feuchtigkeit") {
+    var zahl = Number(rohText.trim());
+    if (rohText.trim() === "" || !Number.isFinite(zahl)) return;
+    state.hum.current = zahl;
+    renderAll();
+    return;
+  }
+});
