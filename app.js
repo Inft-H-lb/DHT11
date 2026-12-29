@@ -4,8 +4,8 @@ const STORAGE_KEY = "aerosense_user_limits_v1";
 let publicLimits = { tMin: 18.0, tMax: 26.0, hMin: 40, hMax: 65 };
 
 const state = {
-  temp: { current: 22.4, min: 18.0, max: 26.0, scaleMin: -10, scaleMax: 50, gap: 1.0 },
-  hum: { current: 54, min: 40, max: 65, scaleMin: 0, scaleMax: 100, gap: 3 },
+  temp: { current: 0, min: 18.0, max: 26.0, scaleMin: -10, scaleMax: 50, gap: 1.0 },
+  hum: { current: 0, min: 40, max: 65, scaleMin: 0, scaleMax: 100, gap: 3 },
   driftTimer: null,
 };
 
