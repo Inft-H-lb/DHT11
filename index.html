@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroSense DHT11 Control</title>
+  <title>Temperatur und Luftfeuchtigkeits Monitor</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -20,10 +20,9 @@
         <div id="dht_icon" class="aero-icon-orb">DHT</div>
         <div>
           <div class="title-row">
-            <h1>AeroSense DHT11 Control</h1>
-            <span class="pill">v1.0 UI</span>
+            <h1>Klima Monitor mit MQTT</h1>
           </div>
-          <p id="publicSummary">Public: 18.0–26.0 °C · 40–65 %</p>
+          <p id="publicSummary">IT-H Projekt von Angelo Orsi, Josua Meier und Yurii Starov</p>
         </div>
       </div>
 
@@ -31,7 +30,7 @@
         <div id="mqttStatusBadge" class="status-pill">
           <span id="mqtt_status_punkt" class="dot"></span>
           <span id="mqtt_status_text">MQTT nicht verbunden</span>
-          <span class="muted">| Demo</span>
+          <span class="muted">| Status</span>
         </div>
       </div>
     </header>
@@ -41,7 +40,7 @@
         <div class="widget-head">
           <div>
             <h2>Temperatur</h2>
-            <p>DHT11 Sensor · Kanal 01</p>
+            <p>DHT11 Sensor · ±2 °C</p>
           </div>
           <span id="tempStatusBadge" class="badge ok">Optimal</span>
         </div>
@@ -50,9 +49,6 @@
           <div class="reading">
             <span id="tempDisplay" class="mono big">22.4</span>
             <span class="unit">°C</span>
-          </div>
-          <div id="tempAlarmHint" class="alarm-hint hidden">
-            <span id="tempAlarmText">Grenzwert überschritten!</span>
           </div>
           <div id="tempAlarmHint" class="alarm-hint hidden">
             <span id="tempAlarmText">Grenzwert überschritten!</span>
@@ -103,7 +99,7 @@
         <div class="widget-head">
           <div>
             <h2>Luftfeuchtigkeit</h2>
-            <p>DHT11 Sensor · Rel. Feuchte</p>
+            <p>DHT11 Sensor · ±5 %</p>
           </div>
           <span id="humStatusBadge" class="badge ok">Optimal</span>
         </div>
@@ -112,9 +108,6 @@
           <div class="reading">
             <span id="humDisplay" class="mono big">54</span>
             <span class="unit">%</span>
-          </div>
-          <div id="humAlarmHint" class="alarm-hint hidden">
-            <span id="humAlarmText">Grenzwert überschritten!</span>
           </div>
           <div id="humAlarmHint" class="alarm-hint hidden">
             <span id="humAlarmText">Grenzwert überschritten!</span>
