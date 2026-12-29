@@ -87,8 +87,6 @@ function updateWidget(prefix, cfg, isTemp) {
 }
 
 function renderAll() {
-  $("publicSummary").textContent =
-    `Public: ${publicLimits.tMin.toFixed(1)}–${publicLimits.tMax.toFixed(1)} °C · ${publicLimits.hMin}–${publicLimits.hMax} %`;
   updateWidget("temp", state.temp, true);
   updateWidget("hum", state.hum, false);
 }
